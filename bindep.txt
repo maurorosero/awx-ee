@@ -1,0 +1,9 @@
+# Paquetes del sistema. Se declaran para las dos familias porque la imagen base
+# cambió de RHEL a Debian entre la 21 y la 24: declarar solo una fue lo que rompió
+# la versión anterior de este repo.
+
+git [platform:dpkg platform:rpm]
+openssh-client [platform:dpkg]
+openssh-clients [platform:rpm]
+sshpass [platform:dpkg platform:rpm]
+rsync [platform:dpkg platform:rpm]
