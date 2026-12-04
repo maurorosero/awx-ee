@@ -8,6 +8,10 @@ on:
   push:
     branches: [devel]
     tags: ["v*"]
+  # En un PR la imagen se construye pero no se publica: el PR valida que el
+  # contexto genera una imagen sana, que es lo único que hay que saber antes de
+  # mergear.
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -40,11 +44,13 @@ jobs:
             --verbosity 2
 
       - name: Entrar a ghcr
+        if: github.event_name != 'pull_request'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" \
             | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Publicar
+        if: github.event_name != 'pull_request'
         env:
           IMAGEN: ghcr.io/${{ github.repository }}:${{ github.sha }}
           BASE: ghcr.io/${{ github.repository }}
