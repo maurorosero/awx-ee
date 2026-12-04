@@ -66,3 +66,5 @@ Cuando AWX pase a una versión nueva, se cambia el tag en
 `execution-environment.yml` —`quay.io/ansible/awx-ee:<versión>`— y se reconstruye.
 La etiqueta debe acompañar a la versión de AWX que corre el job: mezclarlas es la
 forma más silenciosa de tener un módulo distinto al que creés.
+
+<!-- prueba de que un cambio de documentacion no reconstruye la imagen -->
