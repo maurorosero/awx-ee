@@ -1,1 +1,9 @@
-git+https://github.com/ansible/ansible-builder.git@devel#egg=ansible-builder
+# Librerías de Python del execution environment.
+#
+# Esto es lo que NO se puede resolver desde el proyecto: un job puede instalar
+# collections en el sync, pero no paquetes de Python. Si una collection del
+# proyecto necesita una librería, va acá.
+
+# Requerida por los módulos de la collection synthesio.ovh, que usa el proyecto
+# infra-ovh para reinstalar servidores dedicados.
+ovh==1.2.0

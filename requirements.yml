@@ -1,0 +1,13 @@
+---
+# Collections para TODOS los proyectos.
+#
+# La imagen base ya trae las de uso corriente (ansible.posix, community.general,
+# kubernetes.core, awx.awx y el resto del catálogo de AWX). No se repiten acá:
+# listarlas obligaría a fijar versiones que la base ya resolvió.
+#
+# Lo que use un solo proyecto va en `collections/requirements.yml` de ESE
+# proyecto. Por ejemplo, `synthesio.ovh` vive en infra-ovh porque solo lo usa
+# infra-ovh.
+#
+# Acá solo va lo que dos o más proyectos comparten y la base no trae.
+collections: []
