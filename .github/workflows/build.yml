@@ -4,14 +4,21 @@ name: Construir y publicar la imagen
 # La construccion vive aca y no en una maquina: hace falta un motor de
 # contenedores que el host de operaciones no tiene, y el resultado queda
 # publicado con su commit, que es lo que hace reproducible al job de AWX.
+#
+# El reparto de ramas:
+#   devel -> trabajo. No construye nada.
+#   PR a main -> construye, NO publica. Es la validacion: si la imagen no se
+#                arma con lo que hay en el PR, el PR no se mergea.
+#   merge a main -> construye y publica :latest y el sha.
+#
+# Publicar en el PR seria publicar codigo sin mergear, y cualquiera que abra un
+# PR escribiria la imagen que usa produccion.
 on:
   push:
-    branches: [devel]
+    branches: [main]
     tags: ["v*"]
-  # En un PR la imagen se construye pero no se publica: el PR valida que el
-  # contexto genera una imagen sana, que es lo único que hay que saber antes de
-  # mergear.
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
