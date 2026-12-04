@@ -29,6 +29,15 @@ eso solo entra acá.
 La imagen se construye en CI, no en local: `ansible-builder` necesita un motor de
 contenedores.
 
+Después de clonar, instalar los hooks del gate de secretos:
+
+```bash
+pre-commit install --hook-type pre-commit --hook-type pre-push
+```
+
+Los hooks viven en `.git/hooks`, que no se versiona: un clon sin este comando no
+tiene gate, y el push no avisa.
+
 ```bash
 gh workflow run build.yml --repo maurorosero/awx-ee --ref devel
 ```
