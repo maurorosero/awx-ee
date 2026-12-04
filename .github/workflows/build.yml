@@ -13,6 +13,11 @@ name: Construir y publicar la imagen
 #
 # Publicar en el PR seria publicar codigo sin mergear, y cualquiera que abra un
 # PR escribiria la imagen que usa produccion.
+#
+# El job SIEMPRE corre, aunque no haya nada que construir. Filtrar por `paths:`
+# en el disparador dejaria el check requerido por la proteccion de main sin
+# reportar nunca, y el PR quedaria bloqueado para siempre. El filtro va adentro,
+# en un paso, y los pasos pesados se saltean.
 on:
   push:
     branches: [main]
@@ -31,16 +36,54 @@ jobs:
     steps:
       - name: Traer el repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ¿Hay algo que reconstruir?
+        id: filtro
+        run: |
+          # Solo estos archivos cambian lo que la imagen lleva adentro.
+          PATRON='^(execution-environment\.yml|requirements\.yml|requirements\.txt|bindep\.txt|\.github/workflows/build\.yml)$'
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RANGO="origin/${{ github.base_ref }}...HEAD"
+          elif [ "${{ github.event_name }}" = "push" ] \
+               && [ -n "${{ github.event.before }}" ] \
+               && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            RANGO="${{ github.event.before }}..${{ github.event.after }}"
+          else
+            RANGO=""
+          fi
+
+          if [ -z "$RANGO" ]; then
+            echo "Sin rango comparable (tag o disparo manual): se construye."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Cambios entre $RANGO:"
+          git diff --name-only $RANGO
+
+          if git diff --name-only $RANGO | grep -Eq "$PATRON"; then
+            echo "Cambio material: se reconstruye."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Ningun archivo de la imagen cambio: no se reconstruye."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Python
+        if: steps.filtro.outputs.changed == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: ansible-builder
+        if: steps.filtro.outputs.changed == 'true'
         run: python -m pip install --upgrade "ansible-builder>=3,<4"
 
       - name: Construir
+        if: steps.filtro.outputs.changed == 'true'
         env:
           IMAGEN: ghcr.io/${{ github.repository }}:${{ github.sha }}
         run: |
@@ -51,13 +94,13 @@ jobs:
             --verbosity 2
 
       - name: Entrar a ghcr
-        if: github.event_name != 'pull_request'
+        if: steps.filtro.outputs.changed == 'true' && github.event_name != 'pull_request'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" \
             | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Publicar
-        if: github.event_name != 'pull_request'
+        if: steps.filtro.outputs.changed == 'true' && github.event_name != 'pull_request'
         env:
           IMAGEN: ghcr.io/${{ github.repository }}:${{ github.sha }}
           BASE: ghcr.io/${{ github.repository }}
