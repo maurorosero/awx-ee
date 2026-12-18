@@ -1,9 +1,9 @@
 ---
 # Execution environment propia: sólo lo que operamos.
 #
-# La imagen base es ansible-runner, no la de AWX: esa última trae treinta y pico de
-# colecciones de nube y arrastra el SDK de vSphere desde un repo archivado, que
-# rompía el build de forma intermitente.
+# La imagen base no es la de AWX: esa trae treinta y pico de colecciones de nube y
+# arrastra el SDK de vSphere desde un repo archivado, que rompía el build de forma
+# intermitente.
 #
 # Las colecciones NO se declaran en `dependencies.galaxy`. Con ese archivo,
 # ansible-galaxy consulta la API de Galaxy para resolver versiones y falla con
@@ -28,13 +28,16 @@ dependencies:
   ansible_runner:
     package_pip: ansible-runner
   python: requirements.txt
-  system: bindep.txt
 
 additional_build_steps:
-  # ansible-builder invoca /usr/bin/python3 fijo; en la imagen de Python está en
-  # /usr/local/bin. Se enlaza para que el armado encuentre el intérprete.
   prepend_base:
+    # ansible-builder invoca /usr/bin/python3 fijo; en la imagen de Python está en
+    # /usr/local/bin. Se enlaza para que el armado encuentre el intérprete.
     - RUN ln -sf "$(command -v python3)" /usr/bin/python3
+    # Lo que ansible necesita para conectarse a los equipos. Va acá y no por bindep
+    # porque el armado resuelve bindep con el gestor de paquetes del contenedor
+    # constructor —dnf— y no con el de la imagen final.
+    - RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client sshpass rsync && rm -rf /var/lib/apt/lists/*
   append_final:
     - ARG COLECCIONES_URLS=""
     - >-
