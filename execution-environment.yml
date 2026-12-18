@@ -5,14 +5,12 @@
 # arrastra el SDK de vSphere desde un repo archivado, que rompía el build de forma
 # intermitente.
 #
-# Las colecciones NO se declaran en `dependencies.galaxy`. Con ese archivo,
-# ansible-galaxy consulta la API de Galaxy para resolver versiones y falla con
-# "unexpected error when getting available versions of collection" desde el runner,
-# aunque la API responda bien desde afuera. Se instalan por URL directa al tarball,
-# que se baja sin consultar nada.
+# Las colecciones se declaran en `requirements.yml` CON versión. Sin versión,
+# ansible-galaxy pide el listado de versiones a la API y desde el runner falla con
+# "unexpected error when getting available versions of collection"; con la versión
+# fija baja el tarball directo y no consulta nada.
 #
-# La lista de colecciones llega como argumento de construcción: la arma el workflow
-# a partir de `requirements.yml` o de lo que se pida al lanzar la plantilla.
+# El workflow reescribe ese archivo con lo que se pida al lanzar la plantilla.
 version: 3
 
 images:
@@ -32,13 +30,8 @@ dependencies:
     package_pip: ansible-core
   ansible_runner:
     package_pip: ansible-runner
+  galaxy: requirements.yml
   python: requirements.txt
-
-# La lista de colecciones viaja como archivo: se arma en el workflow y se copia al
-# contexto de construcción. Con un ARG de docker no llegaba al paso final.
-additional_build_files:
-  - src: colecciones.txt
-    dest: configs
 
 additional_build_steps:
   prepend_base:
@@ -49,9 +42,3 @@ additional_build_steps:
     # porque el armado resuelve bindep con el gestor de paquetes del contenedor
     # constructor —dnf— y no con el de la imagen final.
     - RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client sshpass rsync && rm -rf /var/lib/apt/lists/*
-  append_final:
-    - >-
-      RUN if [ -s /tmp/configs/colecciones.txt ]; then
-      xargs -a /tmp/configs/colecciones.txt
-      ansible-galaxy collection install --no-deps;
-      fi
