@@ -5,12 +5,16 @@
 # La versión no es opcional. Sin versión la imagen cambiaría sola en el próximo
 # build, y lo que corre en producción tiene que ser reproducible.
 #
-# community.general: el plugin de inventario de Proxmox, entre otras cosas.
+# community.proxmox: el inventario y los módulos de Proxmox. Antes vivía dentro de
+# community.general; se separó en su propia colección.
+# community.general: módulos sueltos que no tienen casa propia.
 # ansible.posix:     montajes, sysctl, firewalld, SELinux.
 # kubernetes.core:   los clústeres de k3s donde corre AWX y lo que venga.
 collections:
   - name: community.general
     version: "14.1.0"
+  - name: community.proxmox
+    version: "2.1.0"
   - name: ansible.posix
     version: "2.2.2"
   - name: kubernetes.core
