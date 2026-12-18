@@ -3,8 +3,8 @@
 #
 # Antes heredaba de `quay.io/ansible/awx-ee`, que trae treinta y pico de
 # colecciones de nube y arrastra dependencias de Python que ya no resuelven
-# (el SDK de vSphere, cuyo repo VMware archivó y movió). Eso rompía el build
-# de forma intermitente y nos dejaba pagando por lo que no usamos.
+# (el SDK de vSphere, cuyo repo VMware archivó y movió). Eso rompía el build de
+# forma intermitente y nos dejaba pagando por lo que no usamos.
 #
 # La regla: lo que todos los proyectos necesitan va acá; lo que usa uno solo va
 # en el `collections/requirements.yml` de ese proyecto.
@@ -15,9 +15,24 @@ images:
     name: quay.io/ansible/ansible-runner:latest
 
 # ansible-core y ansible-runner ya vienen en la imagen base. Reinstalarlos por pip
-# deja una versión que no negocia con la API v3 de Galaxy y el build falla
-# resolviendo community.general.
+# deja una versión que no negocia con la API v3 de Galaxy.
 dependencies:
-  galaxy: requirements.yml
   python: requirements.txt
   system: bindep.txt
+
+# Las colecciones se instalan por URL directa al tarball en vez de por
+# `dependencies.galaxy`. Con el archivo de requerimientos, ansible-galaxy consulta
+# la API de Galaxy para resolver versiones y ahí revienta con
+# "unexpected error when getting available versions of collection" desde el runner,
+# aunque la API responda bien desde afuera.
+#
+# Las versiones están fijas a propósito: lo que corre en producción no cambia solo.
+# `requirements.yml` queda como declaración de intención; cuando la API vuelva a
+# funcionar desde el runner se puede volver a `galaxy: requirements.yml`.
+additional_build_steps:
+  append_final:
+    - >-
+      RUN ansible-galaxy collection install --no-deps
+      https://galaxy.ansible.com/download/community-general-14.1.0.tar.gz
+      https://galaxy.ansible.com/download/ansible-posix-2.2.2.tar.gz
+      https://galaxy.ansible.com/download/kubernetes-core-6.6.1.tar.gz
