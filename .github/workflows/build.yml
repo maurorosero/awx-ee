@@ -109,3 +109,13 @@ jobs:
           docker push "$IMAGEN"
           docker push "$BASE:latest"
           echo "publicada $IMAGEN"
+
+          # Un tag de versión publica además su propio nombre. Sin esto la imagen
+          # sólo existe como :latest y :sha, y AWX no tiene una versión inmutable
+          # a la que apuntar.
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+            docker tag "$IMAGEN" "$BASE:$VERSION"
+            docker push "$BASE:$VERSION"
+            echo "publicada $BASE:$VERSION"
+          fi
