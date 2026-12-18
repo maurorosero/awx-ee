@@ -31,6 +31,10 @@ dependencies:
   system: bindep.txt
 
 additional_build_steps:
+  # ansible-builder invoca /usr/bin/python3 fijo; en la imagen de Python está en
+  # /usr/local/bin. Se enlaza para que el armado encuentre el intérprete.
+  prepend_base:
+    - RUN ln -sf "$(command -v python3)" /usr/bin/python3
   append_final:
     - ARG COLECCIONES_URLS=""
     - >-
