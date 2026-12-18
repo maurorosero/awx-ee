@@ -21,3 +21,14 @@ dependencies:
   galaxy: requirements.yml
   python: requirements.txt
   system: bindep.txt
+
+# `community.vmware`, que viene en la imagen base, declara como dependencia de
+# Python el SDK de vSphere apuntando a github.com/vmware/vsphere-automation-sdk-python.
+# VMware archivó el repo y lo movió a vmware-archive/: el redirect 301 rompe el
+# clon con --filter=blob:none y el build falla de forma intermitente.
+#
+# Este rewrite apunta directo al repo nuevo y evita el redirect. Se puede borrar
+# cuando la imagen base de AWX deje de arrastrar esa dependencia.
+additional_build_steps:
+  prepend_base:
+    - RUN git config --system url."https://github.com/vmware-archive/".insteadOf "https://github.com/vmware/"
