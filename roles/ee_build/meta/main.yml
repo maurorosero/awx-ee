@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: ee_build
+  author: Andrea (ROSERO ONE)
+  description: Reconstruye la imagen de ejecución de AWX desde AWX o desde una terminal
+  license: MIT
+  min_ansible_version: "2.15"
+dependencies: []

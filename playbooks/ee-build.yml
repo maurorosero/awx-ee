@@ -1,0 +1,25 @@
+---
+# Reconstruye la imagen de ejecución de AWX.
+#
+# La construcción no ocurre en quien lanza el playbook: hace falta un motor de
+# contenedores y un runner limpio. El playbook decide el camino según dónde
+# corre —en AWX dispara el workflow de GitHub; en una terminal construye
+# local— y en los dos casos deja el resultado verificable.
+#
+#   ansible-playbook playbooks/ee-build.yml                     # auto
+#   ansible-playbook playbooks/ee-build.yml -e ee_metodo=ci      # sólo disparamos el CI
+#   ansible-playbook playbooks/ee-build.yml -e ee_metodo=local   # construimos acá
+#
+# En AWX necesita una credencial que exponga GITHUB_TOKEN en el entorno
+# (Custom Credential Type con env: GITHUB_TOKEN). El token necesita el scope
+# `workflow`.
+- name: Reconstruir la imagen de ejecución de AWX
+  hosts: localhost
+  gather_facts: false
+  connection: local
+
+  vars:
+    en_awx: "{{ awx_job_id is defined }}"
+
+  roles:
+    - role: ee_build
