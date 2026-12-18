@@ -1,34 +1,51 @@
 ---
-# Execution environment propia, construida como una capa fina sobre la imagen
-# oficial de AWX.
+# Execution environment propia: sólo lo que operamos.
 #
-# Antes esto era un fork completo de `ansible/awx-ee` con su propio Containerfile
-# y las treinta y pico de collections de nube. Eso se congeló en 2022 y dejó de
-# construir cuando la imagen base cambió de familia.
+# La imagen base no es la de AWX: esa trae treinta y pico de colecciones de nube y
+# arrastra el SDK de vSphere desde un repo archivado, que rompía el build de forma
+# intermitente.
 #
-# La regla ahora: la imagen trae lo que TODOS los proyectos necesitan. Lo que usa
-# un solo proyecto va en el `collections/requirements.yml` de ese proyecto.
+# Las colecciones NO se declaran en `dependencies.galaxy`. Con ese archivo,
+# ansible-galaxy consulta la API de Galaxy para resolver versiones y falla con
+# "unexpected error when getting available versions of collection" desde el runner,
+# aunque la API responda bien desde afuera. Se instalan por URL directa al tarball,
+# que se baja sin consultar nada.
 #
-# Pero hay una excepción que obliga a tocar la imagen igual: una collection puede
-# necesitar una librería de Python, y eso no se instala desde el proyecto.
+# La lista de colecciones llega como argumento de construcción: la arma el workflow
+# a partir de `requirements.yml` o de lo que se pida al lanzar la plantilla.
 version: 3
 
 images:
+  # `quay.io/ansible/ansible-runner` es CentOS 8-stream: los repositorios están
+  # muertos y ni siquiera se pueden instalar los paquetes del bindep. Una Debian
+  # con Python es más chica, se mantiene y trae apt para las dependencias de sistema.
   base_image:
-    name: quay.io/ansible/awx-ee:24.6.1
+    name: docker.io/library/python:3.12-slim
+
+# El armado decide con qué gestor instalar los paquetes de sistema y, si no se le
+# dice, usa el del contenedor constructor: dnf. La imagen final es Debian.
+options:
+  package_manager_path: /usr/bin/apt-get
 
 dependencies:
-  galaxy: requirements.yml
+  ansible_core:
+    package_pip: ansible-core
+  ansible_runner:
+    package_pip: ansible-runner
   python: requirements.txt
-  system: bindep.txt
 
-# `community.vmware`, que viene en la imagen base, declara como dependencia de
-# Python el SDK de vSphere apuntando a github.com/vmware/vsphere-automation-sdk-python.
-# VMware archivó el repo y lo movió a vmware-archive/: el redirect 301 rompe el
-# clon con --filter=blob:none y el build falla de forma intermitente.
-#
-# Este rewrite apunta directo al repo nuevo y evita el redirect. Se puede borrar
-# cuando la imagen base de AWX deje de arrastrar esa dependencia.
 additional_build_steps:
   prepend_base:
-    - RUN git config --system url."https://github.com/vmware-archive/".insteadOf "https://github.com/vmware/"
+    # ansible-builder invoca /usr/bin/python3 fijo; en la imagen de Python está en
+    # /usr/local/bin. Se enlaza para que el armado encuentre el intérprete.
+    - RUN ln -sf "$(command -v python3)" /usr/bin/python3
+    # Lo que ansible necesita para conectarse a los equipos. Va acá y no por bindep
+    # porque el armado resuelve bindep con el gestor de paquetes del contenedor
+    # constructor —dnf— y no con el de la imagen final.
+    - RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client sshpass rsync && rm -rf /var/lib/apt/lists/*
+  append_final:
+    - ARG COLECCIONES_URLS=""
+    - >-
+      RUN if [ -n "$COLECCIONES_URLS" ]; then
+      ansible-galaxy collection install --no-deps $COLECCIONES_URLS;
+      fi

@@ -25,6 +25,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      colecciones:
+        description: "Colecciones extra, una por línea, formato nombre.coleccion:version (ej. community.docker:4.0.0). Si se deja vacío se usa requirements.yml"
+        required: false
+        default: ""
+      paquetes:
+        description: "Paquetes de Python extra, uno por línea (ej. proxmoxer). Se suman a requirements.txt"
+        required: false
+        default: ""
 
 jobs:
   build:
@@ -78,6 +87,53 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Preparar las dependencias
+        id: deps
+        if: steps.filtro.outputs.changed == 'true'
+        env:
+          EXTRA_COLECCIONES: ${{ inputs.colecciones }}
+          EXTRA_PAQUETES: ${{ inputs.paquetes }}
+        run: |
+          # Colecciones: las del repo (formato estándar de galaxy) más las que se
+          # pidan al lanzar, en formato nombre.coleccion:version.
+          python3 - <<'PY' > /tmp/urls.txt
+          import os, re, sys
+          items = []
+          if os.path.exists("requirements.yml"):
+              nombre = None
+              for l in open("requirements.yml"):
+                  l = l.split("#")[0]
+                  m = re.match(r"\s*-\s*name:\s*(\S+)", l)
+                  if m:
+                      nombre = m.group(1).strip('"\'')
+                      items.append((nombre, ""))
+                      continue
+                  m = re.match(r"\s*version:\s*(\S+)", l)
+                  if m and nombre:
+                      items[-1] = (nombre, m.group(1).strip('"\''))
+                      nombre = None
+          for l in (os.environ.get("EXTRA_COLECCIONES") or "").splitlines():
+              l = l.strip()
+              if l and not l.startswith("#"):
+                  nombre, _, ver = l.partition(":")
+                  items.append((nombre.strip(), ver.strip()))
+          urls = []
+          for nombre, version in items:
+              if not version:
+                  sys.exit(f"Falta la versión de {nombre}: la imagen no puede cambiar sola")
+              n, c = nombre.split(".", 1)
+              urls.append(f"https://galaxy.ansible.com/download/{n}-{c}-{version}.tar.gz")
+          print(" ".join(urls))
+          PY
+          echo "urls=$(cat /tmp/urls.txt)" >> "$GITHUB_OUTPUT"
+          echo "Colecciones: $(cat /tmp/urls.txt)"
+
+          # Paquetes de Python: se suman al archivo antes de construir.
+          if [ -n "$EXTRA_PAQUETES" ]; then
+            echo "$EXTRA_PAQUETES" >> requirements.txt
+            echo "requirements.txt ahora:"; cat requirements.txt
+          fi
+
       - name: ansible-builder
         if: steps.filtro.outputs.changed == 'true'
         run: python -m pip install --upgrade "ansible-builder>=3,<4"
@@ -91,6 +147,7 @@ jobs:
             --file execution-environment.yml \
             --tag "$IMAGEN" \
             --container-runtime docker \
+            --build-arg "COLECCIONES_URLS=${{ steps.deps.outputs.urls }}" \
             --verbosity 2
 
       - name: Entrar a ghcr

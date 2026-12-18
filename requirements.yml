@@ -1,13 +1,17 @@
 ---
-# Collections para TODOS los proyectos.
+# Lo que la imagen lleva adentro, y nada más. Agregar una colección acá es un
+# cambio deliberado: cuesta tamaño y tiempo de construcción en cada job.
 #
-# La imagen base ya trae las de uso corriente (ansible.posix, community.general,
-# kubernetes.core, awx.awx y el resto del catálogo de AWX). No se repiten acá:
-# listarlas obligaría a fijar versiones que la base ya resolvió.
+# La versión no es opcional. Sin versión la imagen cambiaría sola en el próximo
+# build, y lo que corre en producción tiene que ser reproducible.
 #
-# Lo que use un solo proyecto va en `collections/requirements.yml` de ESE
-# proyecto. Por ejemplo, `synthesio.ovh` vive en infra-ovh porque solo lo usa
-# infra-ovh.
-#
-# Acá solo va lo que dos o más proyectos comparten y la base no trae.
-collections: []
+# community.general: el plugin de inventario de Proxmox, entre otras cosas.
+# ansible.posix:     montajes, sysctl, firewalld, SELinux.
+# kubernetes.core:   los clústeres de k3s donde corre AWX y lo que venga.
+collections:
+  - name: community.general
+    version: "14.1.0"
+  - name: ansible.posix
+    version: "2.2.2"
+  - name: kubernetes.core
+    version: "6.6.1"
