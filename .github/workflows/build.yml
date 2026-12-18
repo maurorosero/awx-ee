@@ -95,8 +95,9 @@ jobs:
           EXTRA_PAQUETES: ${{ inputs.paquetes }}
         run: |
           # Colecciones: las del repo (formato estándar de galaxy) más las que se
-          # pidan al lanzar, en formato nombre.coleccion:version.
-          python3 - <<'PY' > /tmp/urls.txt
+          # pidan al lanzar, en formato nombre.coleccion:version. Se reescribe el
+          # archivo acá, en el runner: el repo no se toca.
+          python3 - <<'PY'
           import os, re, sys
           items = []
           if os.path.exists("requirements.yml"):
@@ -117,16 +118,21 @@ jobs:
               if l and not l.startswith("#"):
                   nombre, _, ver = l.partition(":")
                   items.append((nombre.strip(), ver.strip()))
-          urls = []
+
           for nombre, version in items:
               if not version:
                   sys.exit(f"Falta la versión de {nombre}: la imagen no puede cambiar sola")
-              n, c = nombre.split(".", 1)
-              urls.append(f"https://galaxy.ansible.com/download/{n}-{c}-{version}.tar.gz")
-          print(" ".join(urls))
+
+          with open("requirements.yml", "w") as f:
+              f.write("collections:\n")
+              for nombre, version in items:
+                  f.write(f'  - name: {nombre}\n    version: "{version}"\n')
+
+          print("Colecciones que se van a instalar:")
+          for nombre, version in items:
+              print(f"  {nombre} {version}")
           PY
-          tr ' ' '\n' < /tmp/urls.txt > colecciones.txt
-          echo "Colecciones: $(cat colecciones.txt | tr '\n' ' ')"
+
 
           # Paquetes de Python: se suman al archivo antes de construir.
           if [ -n "$EXTRA_PAQUETES" ]; then
