@@ -4,6 +4,22 @@
 # El commit que se construye es el de la rama indicada en ese momento. Por eso el
 # playbook devuelve el sha y el run id: sin ellos la evidencia no dice qué se
 # publicó.
+- name: Anotar cuál era el último run antes de disparar
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ ee_repo }}/actions/workflows/{{ ee_workflow }}/runs?branch={{ ee_ref }}&per_page=10"
+    headers:
+      Authorization: "Bearer {{ ee_github_token }}"
+      Accept: "application/vnd.github+json"
+  register: __antes
+
+# Los identificadores de run son crecientes: comparar contra el más alto que había
+# antes del disparo es la única forma de saber cuál es el nuestro. Quedarse con el
+# primero de la lista puede esperar un run de otro momento y dar por buena una
+# construcción que no se pidió.
+- name: Recordar el último run previo
+  ansible.builtin.set_fact:
+    __previo: "{{ (__antes.json.workflow_runs | default([]) | map(attribute='id') | max) if (__antes.json.workflow_runs | default([]) | length) > 0 else 0 }}"
+
 - name: Disparar el workflow
   ansible.builtin.uri:
     url: "https://api.github.com/repos/{{ ee_repo }}/actions/workflows/{{ ee_workflow }}/dispatches"
@@ -18,22 +34,25 @@
 
 - name: Buscar el run que acaba de arrancar
   ansible.builtin.uri:
-    url: "https://api.github.com/repos/{{ ee_repo }}/actions/workflows/{{ ee_workflow }}/runs?branch={{ ee_ref }}&event=workflow_dispatch&per_page=1"
+    url: "https://api.github.com/repos/{{ ee_repo }}/actions/workflows/{{ ee_workflow }}/runs?branch={{ ee_ref }}&per_page=10"
     headers:
       Authorization: "Bearer {{ ee_github_token }}"
       Accept: "application/vnd.github+json"
   register: __runs
   until: >-
     __runs.json is defined and
-    (__runs.json.workflow_runs | default([]) | length) > 0
-  retries: 12
+    (__runs.json.workflow_runs | default([]) | length) > 0 and
+    (__runs.json.workflow_runs | map(attribute='id') | max | int) > (__previo | int)
+  retries: 24
   delay: 5
 
 - name: Recordar identificadores
   ansible.builtin.set_fact:
-    run_id: "{{ __runs.json.workflow_runs[0].id }}"
-    run_sha: "{{ __runs.json.workflow_runs[0].head_sha }}"
-    run_url: "{{ __runs.json.workflow_runs[0].html_url }}"
+    run_id: "{{ __nuevo.id }}"
+    run_sha: "{{ __nuevo.head_sha }}"
+    run_url: "{{ __nuevo.html_url }}"
+  vars:
+    __nuevo: "{{ __runs.json.workflow_runs | sort(attribute='id') | last }}"
 
 - name: Mostrar el run
   ansible.builtin.debug:
@@ -57,7 +76,7 @@
   ansible.builtin.debug:
     msg:
       - "conclusion: {{ __run.json.conclusion | default('sin esperar') }}"
-      - "imagen publicada: {{ ee_imagen }}:latest ({{ run_sha[:12] }})"
+      - "construida desde {{ ee_ref }} · sha {{ run_sha[:12] }}"
       - "run {{ run_id }} · {{ run_url }}"
 
 - name: Fallar si la construcción no salió bien
