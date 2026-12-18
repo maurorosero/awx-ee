@@ -97,12 +97,21 @@ jobs:
           # Colecciones: las del repo (formato estándar de galaxy) más las que se
           # pidan al lanzar, en formato nombre.coleccion:version.
           python3 - <<'PY' > /tmp/urls.txt
-          import os, sys, yaml
+          import os, re, sys
           items = []
           if os.path.exists("requirements.yml"):
-              d = yaml.safe_load(open("requirements.yml")) or {}
-              for c in d.get("collections") or []:
-                  items.append((c["name"], str(c.get("version") or "")))
+              nombre = None
+              for l in open("requirements.yml"):
+                  l = l.split("#")[0]
+                  m = re.match(r"\s*-\s*name:\s*(\S+)", l)
+                  if m:
+                      nombre = m.group(1).strip('"\'')
+                      items.append((nombre, ""))
+                      continue
+                  m = re.match(r"\s*version:\s*(\S+)", l)
+                  if m and nombre:
+                      items[-1] = (nombre, m.group(1).strip('"\''))
+                      nombre = None
           for l in (os.environ.get("EXTRA_COLECCIONES") or "").splitlines():
               l = l.strip()
               if l and not l.startswith("#"):
