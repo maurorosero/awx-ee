@@ -1,0 +1,21 @@
+---
+# Repositorio y workflow que construyen la imagen.
+ee_repo: maurorosero/awx-ee
+ee_workflow: build.yml
+ee_ref: main
+
+# auto → en AWX dispara el CI; en una terminal construye local
+ee_metodo: auto
+
+# Sólo para ee_metodo=ci: esperar a que el run termine y devolver su resultado.
+# Disparar sin esperar deja un job verde que no dice si la imagen salió.
+ee_esperar: true
+ee_timeout: 1800
+ee_sondear: 15
+
+# Sólo para ee_metodo=local.
+ee_imagen: "ghcr.io/maurorosero/awx-ee"
+ee_tag: latest
+ee_runtime: docker
+ee_publicar: false
+ee_github_token: "{{ lookup('env', 'GITHUB_TOKEN') }}"

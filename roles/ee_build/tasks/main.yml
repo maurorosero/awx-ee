@@ -1,0 +1,28 @@
+---
+- name: Decidir el camino según dónde corre
+  ansible.builtin.set_fact:
+    metodo: "{{ ee_metodo if ee_metodo != 'auto' else ('ci' if en_awx else 'local') }}"
+    origen: "{{ awx_job_launch_type | default('cli') }}"
+
+- name: Informar el contexto
+  ansible.builtin.debug:
+    msg:
+      - "corre en AWX: {{ en_awx }} (origen: {{ origen }})"
+      - "método elegido: {{ metodo }}"
+
+- name: Verificar que el token de GitHub esté disponible cuando hace falta
+  ansible.builtin.assert:
+    that: ee_github_token | length > 0
+    fail_msg: >-
+      Falta GITHUB_TOKEN. En AWX va como Custom Credential Type con
+      env: GITHUB_TOKEN; en la terminal, exportalo antes de correr el playbook.
+    quiet: true
+  when: metodo == 'ci'
+
+- name: Disparar el workflow y esperar el resultado
+  ansible.builtin.include_tasks: ci.yml
+  when: metodo == 'ci'
+
+- name: Construir localmente
+  ansible.builtin.include_tasks: local.yml
+  when: metodo == 'local'

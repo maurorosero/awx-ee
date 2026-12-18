@@ -1,0 +1,50 @@
+---
+# Construcción local, para cuando no hay AWX ni se quiere depender del CI.
+# Necesita ansible-builder y un motor de contenedores en la máquina que corre.
+- name: Comprobar las herramientas
+  ansible.builtin.command: "{{ item }} --version"
+  loop:
+    - ansible-builder
+    - "{{ ee_runtime }}"
+  changed_when: false
+  register: __herr
+  failed_when: __herr.rc != 0
+
+- name: Construir la imagen
+  ansible.builtin.command:
+    argv:
+      - ansible-builder
+      - build
+      - --file
+      - execution-environment.yml
+      - --tag
+      - "{{ ee_imagen }}:{{ ee_tag }}"
+      - --container-runtime
+      - "{{ ee_runtime }}"
+      - --verbosity
+      - "2"
+    chdir: "{{ playbook_dir }}/.."
+  changed_when: true
+
+- name: Revisar el commit que se está empaquetando
+  ansible.builtin.command: git rev-parse HEAD
+  args:
+    chdir: "{{ playbook_dir }}/.."
+  register: __sha
+  changed_when: false
+
+- name: Publicar
+  ansible.builtin.command:
+    argv:
+      - "{{ ee_runtime }}"
+      - push
+      - "{{ ee_imagen }}:{{ ee_tag }}"
+  when: ee_publicar | bool
+  changed_when: true
+
+- name: Resultado
+  ansible.builtin.debug:
+    msg:
+      - "imagen: {{ ee_imagen }}:{{ ee_tag }}"
+      - "commit: {{ __sha.stdout }}"
+      - "publicada: {{ ee_publicar }}"
