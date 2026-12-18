@@ -2,10 +2,16 @@
 # Lo que la imagen lleva adentro, y nada más. Agregar una colección acá es un
 # cambio deliberado: cuesta tamaño y tiempo de construcción en cada job.
 #
+# La versión no es opcional. Sin versión la imagen cambiaría sola en el próximo
+# build, y lo que corre en producción tiene que ser reproducible.
+#
 # community.general: el plugin de inventario de Proxmox, entre otras cosas.
 # ansible.posix:     montajes, sysctl, firewalld, SELinux.
 # kubernetes.core:   los clústeres de k3s donde corre AWX y lo que venga.
 collections:
   - name: community.general
+    version: "14.1.0"
   - name: ansible.posix
+    version: "2.2.2"
   - name: kubernetes.core
+    version: "6.6.1"

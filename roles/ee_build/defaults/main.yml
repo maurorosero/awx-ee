@@ -13,6 +13,13 @@ ee_esperar: true
 ee_timeout: 1800
 ee_sondear: 15
 
+# Dependencias extra, sin tocar el repo. Se pasan al disparo y el workflow las
+# suma a lo que ya declara requirements.yml.
+#   ee_colecciones: "community.docker:4.0.0"      (una por línea)
+#   ee_paquetes:    "docker"                      (una por línea)
+ee_colecciones: ""
+ee_paquetes: ""
+
 # Sólo para ee_metodo=local.
 ee_imagen: "ghcr.io/maurorosero/awx-ee"
 ee_tag: latest

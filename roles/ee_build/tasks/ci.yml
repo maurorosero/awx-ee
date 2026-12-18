@@ -30,6 +30,9 @@
     body_format: json
     body:
       ref: "{{ ee_ref }}"
+      inputs:
+        colecciones: "{{ ee_colecciones | default('') }}"
+        paquetes: "{{ ee_paquetes | default('') }}"
     status_code: [204]
 
 - name: Buscar el run que acaba de arrancar
