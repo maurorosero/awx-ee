@@ -34,6 +34,12 @@ dependencies:
     package_pip: ansible-runner
   python: requirements.txt
 
+# La lista de colecciones viaja como archivo: se arma en el workflow y se copia al
+# contexto de construcción. Con un ARG de docker no llegaba al paso final.
+additional_build_files:
+  - src: colecciones.txt
+    dest: configs
+
 additional_build_steps:
   prepend_base:
     # ansible-builder invoca /usr/bin/python3 fijo; en la imagen de Python está en
@@ -44,8 +50,8 @@ additional_build_steps:
     # constructor —dnf— y no con el de la imagen final.
     - RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client sshpass rsync && rm -rf /var/lib/apt/lists/*
   append_final:
-    - ARG COLECCIONES_URLS=""
     - >-
-      RUN if [ -n "$COLECCIONES_URLS" ]; then
-      ansible-galaxy collection install --no-deps $COLECCIONES_URLS;
+      RUN if [ -s /tmp/configs/colecciones.txt ]; then
+      xargs -a /tmp/configs/colecciones.txt
+      ansible-galaxy collection install --no-deps;
       fi

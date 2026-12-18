@@ -125,8 +125,8 @@ jobs:
               urls.append(f"https://galaxy.ansible.com/download/{n}-{c}-{version}.tar.gz")
           print(" ".join(urls))
           PY
-          echo "urls=$(cat /tmp/urls.txt)" >> "$GITHUB_OUTPUT"
-          echo "Colecciones: $(cat /tmp/urls.txt)"
+          tr ' ' '\n' < /tmp/urls.txt > colecciones.txt
+          echo "Colecciones: $(cat colecciones.txt | tr '\n' ' ')"
 
           # Paquetes de Python: se suman al archivo antes de construir.
           if [ -n "$EXTRA_PAQUETES" ]; then
@@ -147,8 +147,7 @@ jobs:
             --file execution-environment.yml \
             --tag "$IMAGEN" \
             --container-runtime docker \
-            --build-arg "COLECCIONES_URLS=${{ steps.deps.outputs.urls }}" \
-            --verbosity 2
+                        --verbosity 2
 
       - name: Entrar a ghcr
         if: steps.filtro.outputs.changed == 'true' && github.event_name != 'pull_request'
