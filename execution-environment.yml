@@ -16,10 +16,17 @@
 version: 3
 
 images:
+  # `quay.io/ansible/ansible-runner` es CentOS 8-stream: los repositorios están
+  # muertos y ni siquiera se pueden instalar los paquetes del bindep. Una Debian
+  # con Python es más chica, se mantiene y trae apt para las dependencias de sistema.
   base_image:
-    name: quay.io/ansible/ansible-runner:latest
+    name: docker.io/library/python:3.12-slim
 
 dependencies:
+  ansible_core:
+    package_pip: ansible-core
+  ansible_runner:
+    package_pip: ansible-runner
   python: requirements.txt
   system: bindep.txt
 
