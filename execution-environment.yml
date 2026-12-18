@@ -14,11 +14,10 @@ images:
   base_image:
     name: quay.io/ansible/ansible-runner:latest
 
+# ansible-core y ansible-runner ya vienen en la imagen base. Reinstalarlos por pip
+# deja una versión que no negocia con la API v3 de Galaxy y el build falla
+# resolviendo community.general.
 dependencies:
-  ansible_core:
-    package_pip: ansible-core
-  ansible_runner:
-    package_pip: ansible-runner
   galaxy: requirements.yml
   python: requirements.txt
   system: bindep.txt
