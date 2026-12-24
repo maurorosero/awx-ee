@@ -10,6 +10,7 @@
 # community.general: módulos sueltos que no tienen casa propia.
 # ansible.posix:     montajes, sysctl, firewalld, SELinux.
 # kubernetes.core:   los clústeres de k3s donde corre AWX y lo que venga.
+# hetzner.hcloud:    el inventario y los módulos de Hetzner Cloud.
 collections:
   - name: community.general
     version: "14.1.0"
@@ -19,3 +20,5 @@ collections:
     version: "2.2.2"
   - name: kubernetes.core
     version: "6.6.1"
+  - name: hetzner.hcloud
+    version: "7.3.0"
