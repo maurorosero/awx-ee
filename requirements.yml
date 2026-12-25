@@ -22,3 +22,6 @@ collections:
     version: "6.6.1"
   - name: hetzner.hcloud
     version: "7.3.0"
+  # infisical.vault: lookup y módulos para leer secretos desde Infisical.
+  - name: infisical.vault
+    version: "1.2.3"
