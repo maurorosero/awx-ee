@@ -25,3 +25,6 @@ collections:
   # infisical.vault: lookup y módulos para leer secretos desde Infisical.
   - name: infisical.vault
     version: "1.2.3"
+  # awx.awx: módulos para operar AWX desde un playbook (job_launch, etc.).
+  - name: awx.awx
+    version: "24.6.1"
